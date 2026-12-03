@@ -1,19 +1,20 @@
 # 中文起飞台 · 10 个最小 MVP
 
-一个完全本地运行的普通话学习微工具套件。它不是完整课程，而是把海外学习者反复出现的十类失败点做成可点击、可记录、可验证的最小产品。
+一组在浏览器运行的普通话练习工具，不需要账号或后端。它不是完整课程，而是把海外学习者反复出现的十类失败点做成可点击、可记录、可验证的最小产品。
 
-## 运行
+## 本机试用
+
+从包含 [index.html](index.html) 的仓库根目录运行。预览只需要 Python 3，不用安装 Node 依赖。
 
 ```bash
-cd /path/to/Mandarin-Launchpad-MVPs
-python3 -m http.server 4173
+python3 -m http.server --bind 127.0.0.1 4173
 ```
 
-浏览器打开 `http://127.0.0.1:4173/`。
+打开 `http://127.0.0.1:4173/`。先点 **Flow Decoder**，用内置样例试分块、揭示和听写。使用文字练习不需要麦克风，只有进入录音功能并主动开始时才需要授权。若端口已占用，另选端口并同步改访问地址。不要把这个本机预览服务对外开放。
 
 ## 验收测试
 
-无需安装依赖的语法检查与逻辑回归测试：
+用 Node.js 24 从仓库根目录运行语法检查和逻辑回归，无需安装依赖。
 
 ```bash
 npm run check
@@ -24,16 +25,17 @@ npm run test:unit
 
 浏览器复验还需检查：等待麦克风授权时离开并返回页面、录音时自动切题、录音完成后的连续回放、授权拒绝后重试，以及离开页面后麦克风指示灯和语音播放是否停止。单元测试通过不能代替这些设备检查。
 
-浏览器测试另需 Playwright 与 Chromium，并需先在另一个终端启动上面的 HTTP 服务，再执行 `npm test`。默认使用 Playwright 的 Chromium；可通过 `CHROME_PATH` 显式指定其他浏览器。测试覆盖 11 个路由、10 个产品完成路径、错误输入、数据重载持久化、桌面/移动溢出、控制台与网络失败。
+浏览器测试另需 Playwright 与 Chromium，并需先在另一个终端启动上面的 HTTP 服务。默认使用 Playwright 的 Chromium；可通过 `CHROME_PATH` 指定兼容的 Chromium。测试覆盖 11 个路由、10 个产品完成路径、错误输入、数据重载持久化、桌面/移动溢出、控制台与网络失败。
 
 项目已包含依赖锁文件和 Playwright 开发依赖。全新环境先安装固定依赖和对应 Chromium：
 
 ```bash
 npm ci --registry=https://registry.npmjs.org
 npx --registry=https://registry.npmjs.org playwright install chromium
+APP_URL=http://127.0.0.1:4173/ npm test
 ```
 
-不要把历史 `qa/smoke-results.json` 当作本轮验收结果。
+若换了端口，改用相同的 `APP_URL`。浏览器测试会写入 [qa/](qa/) 的截图和结果，使用可弃副本或先备份。不要把已有的 [smoke-results.json](qa/smoke-results.json) 当作本轮验收结果。
 
 ## 包含的 10 个产品
 
@@ -50,10 +52,10 @@ npx --registry=https://registry.npmjs.org playwright install chromium
 
 ## 数据与隐私
 
-- 所有学习记录只写入浏览器 `localStorage`。
-- 录音只保留在当前浏览器内存；刷新页面即消失。
-- 不上传文本、音频或学习记录。
-- 语音播放使用浏览器本机的 `speechSynthesis` 中文语音；不同系统效果不同。
+- 应用将学习记录保存在当前站点的浏览器 `localStorage` 中。更换浏览器配置文件、主机名或端口，不会看到原站点的记录。清除该站点数据会移除本地记录。
+- 录音只保留在当前浏览器内存，刷新页面后不会保留。应用代码不向后端上传文本、音频或学习记录。
+- 语音播放使用浏览器提供的中文 `speechSynthesis` 语音。代码不限定为离线语音，声音与服务行为取决于浏览器和系统。没有可用中文语音时，应用会提示而不是用其他语言代读。
+- 打开引用的外部来源时，浏览器会访问对应网站。
 
 ## 证据边界
 
