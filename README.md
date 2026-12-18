@@ -60,3 +60,23 @@ APP_URL=http://127.0.0.1:4173/ npm test
 ## 证据边界
 
 研究与排序见 [report-source.md](./report-source.md)。Reddit 完整评论树受访问策略限制，本项目只把搜索索引中的公开标题/摘要当作发现信号；Chinese-Forums、Stack Exchange 与应用页面提供可直接读取的补充证据。排序尚未验证支付意愿。
+
+## 目录结构
+
+```text
+.
+├── index.html         # 静态应用入口
+├── app.js             # 10 个练习微工具的路由、逻辑与本地存储
+├── styles.css         # 页面样式
+├── favicon.svg        # 站点图标
+├── package.json       # 检查与测试脚本配置
+├── tests/             # 逻辑回归测试 (regression.cjs) 与 Playwright 冒烟测试 (smoke.cjs)
+├── qa/                # 历史验收截图、评审记录与测试结果
+├── report-source.md   # 需求研究与产品排序依据
+├── 索引.md            # 仓库文件索引
+└── LICENSE            # MIT 开源许可证
+```
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE) 开源。
