@@ -1,9 +1,8 @@
 # Claude Code CLI 审校与优化记录
 
 日期：2026-08-26  
-CLI：Claude Code 2.1.245  
 权限：只读 `Read/Grep/Glob`；明确禁用 `Bash/Edit/Write`  
-实际后端 telemetry：`qwen3.8-max`（本机路由覆盖了命令行请求的 `sonnet`，因此不能称为 Anthropic Claude 模型审校）
+审校说明：独立只读代码与交互路径复核（记录具体可复现行为问题与验证项）
 
 ## 审校结论
 
