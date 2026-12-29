@@ -3,9 +3,14 @@
   "routes": 11,
   "productsCompleted": 10,
   "consoleProblems": [],
+  "pageErrors": [],
   "failedRequests": [],
-  "desktopViewport": "1440x1000",
-  "mobileViewport": "390x844",
+  "viewports": [
+    "1440x1000",
+    "390x844",
+    "320x568"
+  ],
+  "artifactsWritten": true,
   "screenshots": [
     "qa/desktop-home.png",
     "qa/mobile-home.png",

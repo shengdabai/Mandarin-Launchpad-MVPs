@@ -3,11 +3,109 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Ten evidence-led Mandarin learning micro-tools for adult learners.">
+  <meta name="description" content="Ten evidence-led, local-first Mandarin Chinese micro-tools for adult learners: listening flow, tone contrasts, live rehearsal, fixbook, sentence order, Hanzi hooks, and 15-minute bottleneck plans.">
+  <meta name="author" content="ZTurnsGo · tony@zturnsgo.com">
+  <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#f4f6f8">
+  <link rel="canonical" href="https://zturnsgo.com/mandarin-field-lab/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mandarin Field Lab · ZTurnsGo">
+  <meta property="og:title" content="中文起飞台 · Mandarin Field Lab — 10 Evidence-Led Mandarin Micro-Tools">
+  <meta property="og:description" content="Turn passive Chinese into usable listening and speaking. Diagnose your bottleneck in 15 minutes with zero login and local-first privacy.">
+  <meta property="og:url" content="https://zturnsgo.com/mandarin-field-lab/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="中文起飞台 · Mandarin Field Lab">
+  <meta name="twitter:description" content="Ten local-first Mandarin practice tools for adult learners: decode real speech, rehearse output, keep corrections, and export a 15-minute study plan.">
   <title>中文起飞台 · Mandarin Field Lab</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "中文起飞台 · Mandarin Field Lab",
+      "alternateName": "Mandarin Field Lab",
+      "url": "https://zturnsgo.com/mandarin-field-lab/",
+      "description": "Ten evidence-led, local-first Mandarin Chinese micro-tools helping adult learners bridge passive recognition into natural-speed listening, tone control, and live speaking.",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires a modern browser with JavaScript enabled; optional microphone for Tone Mirror recording.",
+      "inLanguage": ["en", "zh-CN"],
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "featureList": [
+        "Flow Decoder: variable-speed natural-speech chunking and dictation",
+        "Tone Mirror: minimal-pair listening and local audio recording mirror",
+        "Talk Rehearsal: 30-second workplace and daily speaking rehearsal with fading scaffolds",
+        "Fixbook: searchable, paginated personal correction log with source tracking",
+        "Sentence Forge: Mandarin word-order reconstruction from meaning chunks",
+        "Hanzi Hooks: component hooks and confusable-character active recall",
+        "Content Bridge: user-pasted Chinese text segmentation and character-load proxy",
+        "Context Cards: real-sentence cloze review with local spaced intervals",
+        "Next 15: bottleneck diagnosis into a closed 15-minute practice loop",
+        "Proof of Progress: capability ledger with JSON, Markdown, and SVG study plan card export"
+      ],
+      "publisher": {
+        "@type": "Organization",
+        "name": "ZTurnsGo",
+        "url": "https://zturnsgo.com",
+        "email": "tony@zturnsgo.com"
+      }
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Who is Mandarin Field Lab built for?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Mandarin Field Lab is built for adult Mandarin learners outside China—self-directed beginners, intermediate learners whose listening lags behind reading, and heritage learners who understand text yet freeze in live conversation."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Mandarin Field Lab require an account or upload my voice recordings?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. All notes, corrections, context cards, and proofs stay in your browser localStorage on this device, unsaved drafts stay in sessionStorage, and Tone Mirror voice recordings stay only in tab memory and clear on refresh."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How is this different from gamified streak apps or generic flashcard decks?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Instead of passive scrolling or streak anxiety, every tool targets a documented adult learner failure point—natural-speed segmentation, tone contrasts, speaking under light time pressure, correction reuse, and observable capability proofs."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I export my Mandarin bottleneck diagnosis and 15-minute study plan?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. In Proof of Progress, you can export a full JSON backup as well as a shareable Mandarin Bottleneck and 15-Min Study Plan Card in both Markdown and standalone SVG formats."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "When should I book live coaching or an audit on zturnsgo.com?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use Mandarin Field Lab for daily 15-minute drills. When you need live native-speed calibration, executive workplace scenarios, or school onboarding diagnostics, ZTurnsGo offers a $119 Business Chinese Scenario Lesson, a $490 Corporate Briefing, a $79 School Trial-Loss Audit, and targeted Waffo digital study packs."
+          }
+        }
+      ]
+    }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">Skip to workspace</a>
@@ -22,13 +120,16 @@
         <p class="brand-note">Turn passive knowledge into usable Chinese.</p>
       </div>
 
-      <nav id="product-nav" class="product-nav" aria-label="Ten micro products"></nav>
+      <nav id="product-nav" class="product-nav" aria-label="Ten micro products" data-renderer="renderItem"></nav>
 
       <div class="rail-foot">
         <div class="progress-ring" id="progress-ring" aria-label="Product progress">
           <span id="progress-count">0/10</span>
         </div>
-        <p>Private by default.<br>Stored on this device.</p>
+        <div class="rail-foot-copy">
+          <p id="progress-status" data-state="partial">Partial progress saved locally as a draft.</p>
+          <p class="rail-privacy">Private on this device · <a href="https://zturnsgo.com/?utm_source=mandarin-mvps&amp;utm_medium=tool&amp;utm_campaign=bottleneck&amp;utm_content=rail" target="_blank" rel="noopener noreferrer">zturnsgo.com</a></p>
+        </div>
       </div>
     </aside>
 
@@ -36,13 +137,73 @@
       <div class="topline">
         <p id="route-kicker">Research-backed prototype</p>
         <div class="top-actions">
-          <button class="text-button" id="open-evidence" type="button">Evidence</button>
+          <button class="text-button" id="open-evidence" type="button" aria-haspopup="dialog" aria-controls="evidence-dialog">Evidence &amp; limits</button>
           <button class="text-button danger" id="reset-data" type="button">Reset local data</button>
         </div>
       </div>
-      <section id="view" aria-live="polite"></section>
+
+      <div class="status-stack" id="status-stack">
+        <div id="offline-banner" class="status-banner is-offline" role="status" aria-live="polite" hidden>
+          <strong>Offline mode:</strong> Local drills and saved drafts continue working on this device. Reconnect to open external references or cloud voices.
+        </div>
+        <div id="loading-banner" class="status-banner loading-state" role="status" aria-live="polite" aria-busy="false" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="loading-text">Loading Chinese voice synthesis…</span>
+        </div>
+        <div id="error-banner" class="status-banner error-state" role="alert" aria-live="assertive" hidden></div>
+        <div id="permission-banner" class="status-banner permission-denied" role="alert" aria-live="assertive" hidden></div>
+        <div id="draft-banner" class="status-banner is-draft" role="status" aria-live="polite" hidden>
+          <span id="draft-banner-text">Restored an unsaved draft from an interrupted session.</span>
+          <button class="text-button" id="cancel-draft-restore" type="button" disabled title="No active draft to cancel">Cancel &amp; clear draft</button>
+        </div>
+      </div>
+
+      <div id="empty-state-region" class="empty-state" hidden>
+        No items yet. Choose any micro-tool to start a focused 15-minute practice loop.
+      </div>
+
+      <section id="view" data-renderer="renderItem" aria-live="polite"></section>
+
+      <p id="pagination-live" class="sr-only" role="status" aria-live="polite" data-page-size="5"></p>
     </main>
   </div>
+
+  <dialog id="evidence-dialog" class="evidence-dialog" aria-labelledby="evidence-dialog-title" aria-describedby="evidence-dialog-desc">
+    <div class="dialog-head">
+      <div>
+        <p class="section-label">Evidence &amp; methodology</p>
+        <h2 id="evidence-dialog-title">What this ranking proves — and what it does not</h2>
+      </div>
+      <button class="secondary dialog-close" id="close-evidence" type="button" aria-label="Close evidence dialog">Close</button>
+    </div>
+    <div class="dialog-body" id="evidence-dialog-desc">
+      <p>Mandarin Field Lab synthesizes 60+ public search-index discussions, 24 adult learner threads across Chinese-Forums and Chinese Language Stack Exchange, and 4 benchmark apps. Public Reddit entries are treated strictly as discovery signals from indexed titles and snippets, not full comment samples.</p>
+      <div class="dialog-grid">
+        <section class="dialog-card">
+          <h3>Verified learner patterns</h3>
+          <ul>
+            <li>Written comprehension regularly runs ahead of natural-speed listening.</li>
+            <li>Word-level tone accuracy often breaks down inside full sentences.</li>
+            <li>Generic SRS and course streaks rarely transfer directly into live speech.</li>
+          </ul>
+        </section>
+        <section class="dialog-card">
+          <h3>Explicit MVP boundaries</h3>
+          <ul>
+            <li>Priority scores describe opportunity shape, not willingness-to-pay proof.</li>
+            <li>Browser speech synthesis is a drill stand-in, not native recording parity.</li>
+            <li>Content Bridge reports a rough character-frequency proxy, not an HSK grade.</li>
+          </ul>
+        </section>
+      </div>
+      <p class="muted">Privacy: study entries stay in browser local storage, drafts stay in session storage, and voice recordings stay only in tab memory. Questions or coaching inquiries: <a href="mailto:tony@zturnsgo.com">tony@zturnsgo.com</a>.</p>
+    </div>
+    <div class="dialog-foot">
+      <a class="secondary link-button" href="report-source.md" target="_blank" rel="noopener noreferrer">Open full report source ↗</a>
+      <a class="primary link-button" href="https://zturnsgo.com/?offer=scenario-lesson&amp;utm_source=mandarin-mvps&amp;utm_medium=tool&amp;utm_campaign=bottleneck&amp;utm_content=evidence-modal" target="_blank" rel="noopener noreferrer">Explore ZTurnsGo coaching ↗</a>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="app.js" defer></script>
 </body>

@@ -1,0 +1,38 @@
+# Mandarin Field Lab (中文起飞台)
+
+> Ten evidence-led, local-first Mandarin Chinese micro-tools built for adult learners outside China who can recognize textbook Mandarin yet freeze in natural-speed listening, tone production, or live conversation.
+
+Mandarin Field Lab runs 100% in the browser with no account wall, no streak guilt, and private local storage on the user's device. It connects three high-frequency learning loops—decoding natural-speed speech, rehearsing real-life output under light time pressure, and capturing real corrections for spaced retrieval—and routes each diagnosed bottleneck to focused coaching and digital packs on ZTurnsGo.
+
+## Live Application & Ten Micro-Tools
+
+- [Mandarin Field Lab Home](https://zturnsgo.com/mandarin-field-lab/): Overview of the 10-tool learning loop and bottleneck prioritization.
+- [01 · Flow Decoder (#flow)](https://zturnsgo.com/mandarin-field-lab/#flow): Variable-speed listening (0.65x / 0.9x / 1.15x), dictation before reveal, and two-step chunk/pinyin unveiling.
+- [02 · Tone Mirror (#tone)](https://zturnsgo.com/mandarin-field-lab/#tone): Minimal-pair tone discrimination, tone contour map, and local in-memory voice recording playback.
+- [03 · Talk Rehearsal (#talk)](https://zturnsgo.com/mandarin-field-lab/#talk): 30-second workplace and daily conversation rehearsal with removable sentence scaffolds.
+- [04 · Fixbook (#fixbook)](https://zturnsgo.com/mandarin-field-lab/#fixbook): Personal correction log with source tracking (teacher, partner, reference, AI), search, and pagination.
+- [05 · Sentence Forge (#sentence)](https://zturnsgo.com/mandarin-field-lab/#sentence): Chunk-based Mandarin word-order reconstruction with post-retrieval structure notes.
+- [06 · Hanzi Hooks (#hanzi)](https://zturnsgo.com/mandarin-field-lab/#hanzi): Component hooks, confusable character pairs, and active recall verification.
+- [07 · Content Bridge (#bridge)](https://zturnsgo.com/mandarin-field-lab/#bridge): Bring-your-own Chinese text segmentation, uncommon-character load proxy, and tap-to-reveal sentence assistance.
+- [08 · Context Cards (#cards)](https://zturnsgo.com/mandarin-field-lab/#cards): Cloze flashcards created strictly from real learner sentences with local spaced review.
+- [09 · Next 15 (#next)](https://zturnsgo.com/mandarin-field-lab/#next): Diagnoses one current bottleneck (listening, tones, speaking, grammar, or characters) and outputs a closed 15-minute loop plus a matched coaching/pack recommendation.
+- [10 · Proof of Progress (#proof)](https://zturnsgo.com/mandarin-field-lab/#proof): Observable capability ledger with JSON backup export and shareable Mandarin Bottleneck & 15-Min Study Plan Card (Markdown + standalone SVG).
+
+## Research & Evidence Boundaries
+
+- [Demand Research & Scoring Report](https://zturnsgo.com/mandarin-field-lab/report-source.md): Public synthesis of adult Mandarin learner failure points across Chinese-Forums, Chinese Language Stack Exchange, public Reddit search indices, and app benchmarks. Explicitly separates opportunity signals from willingness-to-pay proof.
+
+## Coaching & Commercial Offers (ZTurnsGo)
+
+When self-study stalls at a live speaking, listening, or program-retention bottleneck, ZTurnsGo provides direct structured support:
+
+- **Business Chinese Scenario Lesson ($119)**: 1-on-1 live workplace rehearsal, natural-speed listening calibration, and personalized correction deck. https://zturnsgo.com/?offer=scenario-lesson&utm_source=mandarin-mvps&utm_medium=llms&utm_campaign=bottleneck
+- **Corporate Briefing ($490)**: Executive team briefing and realistic Mandarin communication workflow setup for teams working with Chinese-speaking partners. https://zturnsgo.com/?offer=corporate-briefing&utm_source=mandarin-mvps&utm_medium=llms&utm_campaign=bottleneck
+- **School Trial-Loss Audit ($79)**: Diagnostic teardown for Mandarin schools and instructors losing trial students at tone, listening, or onboarding friction points. https://zturnsgo.com/?offer=trial-loss-audit&utm_source=mandarin-mvps&utm_medium=llms&utm_campaign=bottleneck
+- **Waffo Digital Study Packs**: Bottleneck-specific drill packs (`flow-listening-pack`, `tone-mirror-pack`, `talk-rehearsal-pack`, `sentence-forge-pack`, `hanzi-hooks-pack`) at https://zturnsgo.com/?pack=flow-listening-pack&utm_source=mandarin-mvps&utm_medium=llms&utm_campaign=bottleneck
+
+## Contact & Privacy
+
+- Publisher: ZTurnsGo (https://zturnsgo.com)
+- Contact: tony@zturnsgo.com
+- Privacy: Local-first by default; learner notes stay in browser `localStorage`, unsaved drafts stay in `sessionStorage`, and voice recordings stay in volatile tab memory only.

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# GEO / LLM index: https://zturnsgo.com/mandarin-field-lab/llms.txt
+Sitemap: https://zturnsgo.com/mandarin-field-lab/sitemap.xml
