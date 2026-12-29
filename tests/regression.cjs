@@ -284,7 +284,7 @@ function createDom() {
   const body = new MockElement("body");
   const doc = {
     body,
-    get activeElement() { return activeElement; },
+    get activeElement() { return activeElement && activeElement.isConnected ? activeElement : body; },
     createElement: (tag) => new MockElement(tag),
     createTextNode: (text) => new MockTextNode(text),
     querySelector: (sel) => body.querySelector(sel),
@@ -978,12 +978,100 @@ test("offline state, interrupted session draft recovery, and large-data paginati
   app.element("#fix-next").fire("click");
   assert.equal(app.element("#fix-prev").disabled, false);
   const search = app.element("#fix-search");
+  search.focus();
   search.value = "special-keyword";
   search.fire("input");
+  assert.equal(app.element("#fix-search"), search, "search input node must stay mounted across input events");
+  assert.equal(app.doc.activeElement, search, "search input must retain focus");
   assert.equal(app.elements("#fix-list-host details.list-item").length, 1);
   search.value = "no-such-match-xyz";
   search.fire("input");
   assert.ok(app.element("#fix-list-host .empty-state"), "empty search state must render");
+});
+
+test("paginated search keeps input mounted, preserves multi-keystroke value & focus, and respects CJK IME", () => {
+  const app = lab();
+  app.run(`state.fixes = [
+    { original: "我喝咖啡", corrected: "我在喝咖啡", reason: "ab-match", source: "Teacher", created: "2026-12-29" },
+    { original: "我吃饭", corrected: "我在吃饭", reason: "other", source: "Teacher", created: "2026-12-29" }
+  ]`);
+  app.route("fixbook");
+  const fixSearch = app.element("#fix-search");
+  fixSearch.focus();
+  assert.equal(app.doc.activeElement.id, "fix-search");
+
+  // Type "a" then "ab" — node identity, value, and focus must all persist
+  fixSearch.value = "a";
+  fixSearch.fire("input");
+  assert.equal(app.element("#fix-search"), fixSearch);
+  assert.equal(fixSearch.value, "a");
+  assert.equal(app.doc.activeElement.id, "fix-search");
+
+  fixSearch.value = "ab";
+  fixSearch.fire("input");
+  assert.equal(app.element("#fix-search"), fixSearch);
+  assert.equal(fixSearch.value, "ab");
+  assert.equal(app.doc.activeElement.id, "fix-search");
+  assert.equal(app.elements("#fix-list-host details.list-item").length, 1);
+
+  // During CJK IME composition, input events must not re-render prematurely; compositionend commits filter
+  fixSearch.fire("compositionstart");
+  fixSearch.value = "zzz-composing";
+  fixSearch.fire("input", { isComposing: true });
+  assert.equal(app.elements("#fix-list-host details.list-item").length, 1, "must skip re-render during IME composition");
+  fixSearch.value = "other";
+  fixSearch.fire("compositionend");
+  assert.equal(app.element("#fix-search"), fixSearch);
+  assert.equal(app.doc.activeElement.id, "fix-search");
+  assert.equal(app.elements("#fix-list-host details.list-item").length, 1);
+
+  // Also verify #cards-search and #proof-search keep node & focus stable
+  for (const [routeId, selector] of [["cards", "#cards-search"], ["proof", "#proof-search"]]) {
+    app.route(routeId);
+    const input = app.element(selector);
+    input.focus();
+    input.value = "a";
+    input.fire("input");
+    input.value = "ab";
+    input.fire("input");
+    assert.equal(app.element(selector), input, `${selector} must stay mounted`);
+    assert.equal(input.value, "ab");
+    assert.equal(app.doc.activeElement.id, selector.slice(1));
+  }
+});
+
+test("SVG study plan export never emits lone surrogates and Markdown export escapes raw HTML", () => {
+  const app = lab();
+  app.run(`state.lastPlan = {
+    area: "listening",
+    context: ${JSON.stringify("😀".repeat(60))},
+    tasks: planCatalog.listening,
+    created: "2026-12-29T00:00:00Z"
+  }`);
+  const emojiSvg = app.run("buildStudyPlanSvg(state)");
+  assert.equal(/[\uD800-\uDFFF]/.test(emojiSvg), false, "SVG must contain zero lone or raw UTF-16 surrogates");
+  assert.equal(emojiSvg.isWellFormed(), true, "SVG must be well-formed Unicode");
+  assert.ok(emojiSvg.includes("&#x1F600;"), "Emoji code points should be preserved as valid XML numeric entities");
+
+  // Also check Extension-B CJK & pre-corrupted lone surrogate input
+  app.run(`state.lastPlan.context = ${JSON.stringify("𠀀".repeat(60))}`);
+  const extBSvg = app.run("buildStudyPlanSvg(state)");
+  assert.equal(/[\uD800-\uDFFF]/.test(extBSvg), false, "Extension-B CJK truncation must not emit lone surrogates");
+
+  app.run(`state.lastPlan.context = "broken\\uD83Dsurrogate"`);
+  const brokenSvg = app.run("buildStudyPlanSvg(state)");
+  assert.equal(/[\uD800-\uDFFF]/.test(brokenSvg), false, "Pre-corrupted lone surrogate must be sanitized");
+
+  // Markdown export must escape raw HTML metacharacters in user-supplied fields
+  app.run(`state.lastPlan.context = '<script>alert(1)</script> & <img src=x onerror=alert(2)>'`);
+  app.run(`state.proofs = [{ area: "listening", action: "<b>Understood</b> <svg onload=alert(3)>", context: "<script>bad</script>", created: "2026-12-29T00:00:00Z" }]`);
+  const md = app.run("buildStudyPlanMarkdown(state)");
+  assert.equal(md.includes("<script>"), false, "Markdown must escape <script>");
+  assert.equal(md.includes("<img"), false, "Markdown must escape <img");
+  assert.equal(md.includes("<svg"), false, "Markdown must escape <svg");
+  assert.equal(md.includes("<b>"), false, "Markdown must escape <b>");
+  assert.ok(md.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
+  assert.ok(md.includes("&lt;svg onload=alert(3)&gt;"));
 });
 
 test("bottleneck-matched zturnsgo.com UTM CTA and dual JSON/Markdown/SVG exports work", async () => {

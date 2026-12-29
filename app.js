@@ -279,13 +279,49 @@ function renderItem(container, items, factory) {
   return nodes;
 }
 
+function sanitizeSurrogates(value = "") {
+  const str = String(value);
+  if (typeof str.toWellFormed === "function") return str.toWellFormed();
+  let out = "";
+  for (let i = 0; i < str.length; i += 1) {
+    const code = str.charCodeAt(i);
+    if (code >= 0xD800 && code <= 0xDBFF) {
+      const next = str.charCodeAt(i + 1);
+      if (next >= 0xDC00 && next <= 0xDFFF) {
+        out += str[i] + str[i + 1];
+        i += 1;
+      } else {
+        out += "\uFFFD";
+      }
+    } else if (code >= 0xDC00 && code <= 0xDFFF) {
+      out += "\uFFFD";
+    } else {
+      out += str[i];
+    }
+  }
+  return out;
+}
+
 function escapeXML(value = "") {
-  return String(value)
+  const safe = sanitizeSurrogates(value)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&apos;");
+  return Array.from(safe)
+    .map((ch) => {
+      const cp = ch.codePointAt(0);
+      return cp > 0xFFFF ? `&#x${cp.toString(16).toUpperCase()};` : ch;
+    })
+    .join("");
+}
+
+function escapeMarkdownHtml(value = "") {
+  return sanitizeSurrogates(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
 }
 
 function buildZturnsgoUrl(params = {}) {
@@ -743,7 +779,6 @@ function createPaginatedList({
   idPrefix,
   items,
   filterState,
-  onStateChange,
   filterFn,
   renderRow,
   emptyText,
@@ -754,6 +789,14 @@ function createPaginatedList({
 }) {
   const wrapper = el("div", { className: "paginated-collection" });
   const searchId = `${idPrefix}-search`;
+  const bodyHost = el("div", { className: "paginated-body" });
+  let composingSearch = false;
+
+  const applyFilter = () => {
+    filterState.query = searchInput.value;
+    filterState.page = 1;
+    renderBody();
+  };
 
   const searchInput = bindImeGuard(
     el("input", {
@@ -764,12 +807,18 @@ function createPaginatedList({
       autocomplete: "off",
       attrs: { "aria-label": searchLabel }
     }),
-    () => onStateChange()
+    applyFilter
   );
-  searchInput.addEventListener("input", () => {
-    filterState.query = searchInput.value;
-    filterState.page = 1;
-    onStateChange();
+  searchInput.addEventListener("compositionstart", () => {
+    composingSearch = true;
+  });
+  searchInput.addEventListener("compositionend", () => {
+    composingSearch = false;
+    applyFilter();
+  });
+  searchInput.addEventListener("input", (event) => {
+    if (composingSearch || event.isComposing) return;
+    applyFilter();
   });
 
   const toolbar = el(
@@ -779,84 +828,93 @@ function createPaginatedList({
     searchInput
   );
   wrapper.appendChild(toolbar);
+  wrapper.appendChild(bodyHost);
 
-  if (items.length >= LARGE_DATA_CAP) {
-    wrapper.appendChild(el(
-      "p",
-      { className: "cap-notice", role: "status" },
-      `Large collection (${items.length} ${capLabel}): showing ${PAGE_SIZE} per page. Export a JSON backup in Proof of Progress to keep browser storage light.`
-    ));
+  function renderBody() {
+    const nodes = [];
+    if (items.length >= LARGE_DATA_CAP) {
+      nodes.push(el(
+        "p",
+        { className: "cap-notice", role: "status" },
+        `Large collection (${items.length} ${capLabel}): showing ${PAGE_SIZE} per page. Export a JSON backup in Proof of Progress to keep browser storage light.`
+      ));
+    }
+
+    const trimmed = filterState.query.trim().toLowerCase();
+    const filtered = trimmed ? items.filter((item) => filterFn(item, trimmed)) : items;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    if (filterState.page > totalPages) filterState.page = totalPages;
+    if (filterState.page < 1) filterState.page = 1;
+
+    const listContainer = el("div", { className: "list" });
+    if (!items.length) {
+      listContainer.appendChild(el("div", { className: "empty-state" }, emptyText));
+    } else if (!filtered.length) {
+      const clearBtn = el("button", {
+        className: "text-button",
+        type: "button",
+        on: {
+          click: () => {
+            filterState.query = "";
+            filterState.page = 1;
+            searchInput.value = "";
+            renderBody();
+            searchInput.focus();
+          }
+        }
+      }, "Clear search");
+      listContainer.appendChild(el("div", { className: "empty-state" }, emptySearchText, " ", clearBtn));
+    } else {
+      const start = (filterState.page - 1) * PAGE_SIZE;
+      const pageItems = filtered.slice(start, start + PAGE_SIZE);
+      renderItem(listContainer, pageItems, renderRow);
+    }
+    nodes.push(listContainer);
+
+    if (filtered.length > PAGE_SIZE || filterState.page > 1) {
+      const prevDisabled = filterState.page <= 1;
+      const nextDisabled = filterState.page >= totalPages;
+      const prevBtn = el("button", {
+        id: `${idPrefix}-prev`,
+        className: "secondary",
+        type: "button",
+        disabled: prevDisabled,
+        title: prevDisabled ? "Already on the first page" : "Previous page",
+        on: {
+          click: () => {
+            filterState.page = Math.max(1, filterState.page - 1);
+            announcePagination(`Showing page ${filterState.page} of ${totalPages} (${filtered.length} ${capLabel}).`);
+            renderBody();
+          }
+        }
+      }, "Previous");
+      const nextBtn = el("button", {
+        id: `${idPrefix}-next`,
+        className: "secondary",
+        type: "button",
+        disabled: nextDisabled,
+        title: nextDisabled ? "Already on the last page" : "Next page",
+        on: {
+          click: () => {
+            filterState.page = Math.min(totalPages, filterState.page + 1);
+            announcePagination(`Showing page ${filterState.page} of ${totalPages} (${filtered.length} ${capLabel}).`);
+            renderBody();
+          }
+        }
+      }, "Next");
+      nodes.push(el(
+        "div",
+        { className: "pagination-bar", attrs: { "aria-label": `${capLabel} pagination` } },
+        prevBtn,
+        el("span", {}, `Page ${filterState.page} of ${totalPages} · ${filtered.length} ${capLabel}`),
+        nextBtn
+      ));
+    }
+
+    replaceContent(bodyHost, nodes);
   }
 
-  const trimmed = filterState.query.trim().toLowerCase();
-  const filtered = trimmed ? items.filter((item) => filterFn(item, trimmed)) : items;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  if (filterState.page > totalPages) filterState.page = totalPages;
-  if (filterState.page < 1) filterState.page = 1;
-
-  const listContainer = el("div", { className: "list" });
-  if (!items.length) {
-    listContainer.appendChild(el("div", { className: "empty-state" }, emptyText));
-  } else if (!filtered.length) {
-    const clearBtn = el("button", {
-      className: "text-button",
-      type: "button",
-      on: {
-        click: () => {
-          filterState.query = "";
-          filterState.page = 1;
-          onStateChange();
-        }
-      }
-    }, "Clear search");
-    listContainer.appendChild(el("div", { className: "empty-state" }, emptySearchText, " ", clearBtn));
-  } else {
-    const start = (filterState.page - 1) * PAGE_SIZE;
-    const pageItems = filtered.slice(start, start + PAGE_SIZE);
-    renderItem(listContainer, pageItems, renderRow);
-  }
-  wrapper.appendChild(listContainer);
-
-  if (filtered.length > PAGE_SIZE || filterState.page > 1) {
-    const prevDisabled = filterState.page <= 1;
-    const nextDisabled = filterState.page >= totalPages;
-    const prevBtn = el("button", {
-      id: `${idPrefix}-prev`,
-      className: "secondary",
-      type: "button",
-      disabled: prevDisabled,
-      title: prevDisabled ? "Already on the first page" : "Previous page",
-      on: {
-        click: () => {
-          filterState.page = Math.max(1, filterState.page - 1);
-          announcePagination(`Showing page ${filterState.page} of ${totalPages} (${filtered.length} ${capLabel}).`);
-          onStateChange();
-        }
-      }
-    }, "Previous");
-    const nextBtn = el("button", {
-      id: `${idPrefix}-next`,
-      className: "secondary",
-      type: "button",
-      disabled: nextDisabled,
-      title: nextDisabled ? "Already on the last page" : "Next page",
-      on: {
-        click: () => {
-          filterState.page = Math.min(totalPages, filterState.page + 1);
-          announcePagination(`Showing page ${filterState.page} of ${totalPages} (${filtered.length} ${capLabel}).`);
-          onStateChange();
-        }
-      }
-    }, "Next");
-    wrapper.appendChild(el(
-      "div",
-      { className: "pagination-bar", attrs: { "aria-label": `${capLabel} pagination` } },
-      prevBtn,
-      el("span", {}, `Page ${filterState.page} of ${totalPages} · ${filtered.length} ${capLabel}`),
-      nextBtn
-    ));
-  }
-
+  renderBody();
   return wrapper;
 }
 
@@ -1593,42 +1651,38 @@ function renderFixbook() {
     el("button", { className: "primary", type: "submit" }, "Save to my fixbook")
   );
 
-  const listHost = el("div", { id: "fix-list-host" });
-  const renderFixList = () => {
-    replaceContent(
-      listHost,
-      createPaginatedList({
-        idPrefix: "fix",
-        items: state.fixes.slice().reverse(),
-        filterState: uiFilters.fixbook,
-        onStateChange: renderFixList,
-        filterFn: (fix, q) =>
-          fix.original.toLowerCase().includes(q) ||
-          fix.corrected.toLowerCase().includes(q) ||
-          fix.reason.toLowerCase().includes(q) ||
-          fix.source.toLowerCase().includes(q),
-        renderRow: (fix) => el(
-          "details",
-          { className: "list-item" },
-          el("summary", { lang: "zh-CN" }, fix.original),
-          el(
-            "div",
-            { className: "correction", lang: "zh-CN" },
-            el("p", {}, fix.original),
-            el("span", { className: "arrow", attrs: { "aria-hidden": "true" } }, "→"),
-            el("p", {}, el("strong", {}, fix.corrected))
-          ),
-          el("p", { className: "muted" }, `${fix.reason} · ${fix.source}`)
+  const listHost = el(
+    "div",
+    { id: "fix-list-host" },
+    createPaginatedList({
+      idPrefix: "fix",
+      items: state.fixes.slice().reverse(),
+      filterState: uiFilters.fixbook,
+      filterFn: (fix, q) =>
+        fix.original.toLowerCase().includes(q) ||
+        fix.corrected.toLowerCase().includes(q) ||
+        fix.reason.toLowerCase().includes(q) ||
+        fix.source.toLowerCase().includes(q),
+      renderRow: (fix) => el(
+        "details",
+        { className: "list-item" },
+        el("summary", { lang: "zh-CN" }, fix.original),
+        el(
+          "div",
+          { className: "correction", lang: "zh-CN" },
+          el("p", {}, fix.original),
+          el("span", { className: "arrow", attrs: { "aria-hidden": "true" } }, "→"),
+          el("p", {}, el("strong", {}, fix.corrected))
         ),
-        emptyText: "No corrections saved yet. Add one mistake from a real conversation.",
-        emptySearchText: "No corrections match that search.",
-        searchLabel: "Search corrections",
-        searchPlaceholder: "Filter corrections by phrase, reason, or source…",
-        capLabel: "corrections"
-      })
-    );
-  };
-  renderFixList();
+        el("p", { className: "muted" }, `${fix.reason} · ${fix.source}`)
+      ),
+      emptyText: "No corrections saved yet. Add one mistake from a real conversation.",
+      emptySearchText: "No corrections match that search.",
+      searchLabel: "Search corrections",
+      searchPlaceholder: "Filter corrections by phrase, reason, or source…",
+      capLabel: "corrections"
+    })
+  );
 
   replaceContent(
     view,
@@ -2082,34 +2136,30 @@ function renderCards() {
         ]
       : [el("div", { className: "empty-state" }, "No cards yet. Create one from a real sentence.")];
 
-  const libraryHost = el("div", { id: "cards-library-host" });
-  const renderCardLibrary = () => {
-    replaceContent(
-      libraryHost,
-      createPaginatedList({
-        idPrefix: "cards",
-        items: state.cards.slice().reverse(),
-        filterState: uiFilters.cards,
-        onStateChange: renderCardLibrary,
-        filterFn: (card, q) =>
-          card.sentence.toLowerCase().includes(q) ||
-          card.target.toLowerCase().includes(q) ||
-          card.meaning.toLowerCase().includes(q),
-        renderRow: (card) => el(
-          "div",
-          { className: "list-item" },
-          el("strong", { lang: "zh-CN" }, card.sentence),
-          el("p", { className: "muted" }, `${card.target} · ${card.meaning} · interval ${card.interval}d`)
-        ),
-        emptyText: "No saved cards yet.",
-        emptySearchText: "No cards match that filter.",
-        searchLabel: "Search saved cards",
-        searchPlaceholder: "Filter saved cards by sentence, target, or meaning…",
-        capLabel: "cards"
-      })
-    );
-  };
-  renderCardLibrary();
+  const libraryHost = el(
+    "div",
+    { id: "cards-library-host" },
+    createPaginatedList({
+      idPrefix: "cards",
+      items: state.cards.slice().reverse(),
+      filterState: uiFilters.cards,
+      filterFn: (card, q) =>
+        card.sentence.toLowerCase().includes(q) ||
+        card.target.toLowerCase().includes(q) ||
+        card.meaning.toLowerCase().includes(q),
+      renderRow: (card) => el(
+        "div",
+        { className: "list-item" },
+        el("strong", { lang: "zh-CN" }, card.sentence),
+        el("p", { className: "muted" }, `${card.target} · ${card.meaning} · interval ${card.interval}d`)
+      ),
+      emptyText: "No saved cards yet.",
+      emptySearchText: "No cards match that filter.",
+      searchLabel: "Search saved cards",
+      searchPlaceholder: "Filter saved cards by sentence, target, or meaning…",
+      capLabel: "cards"
+    })
+  );
 
   replaceContent(
     view,
@@ -2283,22 +2333,22 @@ function buildStudyPlanMarkdown(currentState = state) {
   const lines = [
     "# Mandarin Bottleneck & 15-Min Study Plan Card",
     "",
-    `- **Diagnosed Bottleneck**: ${plan.area} (${routing.label})`,
-    `- **Target Context**: ${plan.context}`,
+    `- **Diagnosed Bottleneck**: ${escapeMarkdownHtml(plan.area)} (${escapeMarkdownHtml(routing.label)})`,
+    `- **Target Context**: ${escapeMarkdownHtml(plan.context)}`,
     `- **Field Lab Progress**: ${completedCount}/10 tools tried · ${currentState.proofs.length} ability proof(s) logged`,
     "",
     "## Closed 15-Minute Loop",
-    ...plan.tasks.map((task, idx) => `${idx + 1}. **${times[idx]}** — ${task}`),
+    ...plan.tasks.map((task, idx) => `${idx + 1}. **${times[idx]}** — ${escapeMarkdownHtml(task)}`),
     "",
     "## Recommended Next Step (ZTurnsGo)",
-    `- **${offer.title} (${offer.price})**: ${buildZturnsgoUrl({ offer: offer.id, utm_content: plan.area })}`,
-    `- **${routing.packTitle}**: ${buildZturnsgoUrl({ pack: routing.packSlug, utm_content: plan.area })}`,
+    `- **${escapeMarkdownHtml(offer.title)} (${escapeMarkdownHtml(offer.price)})**: ${buildZturnsgoUrl({ offer: offer.id, utm_content: plan.area })}`,
+    `- **${escapeMarkdownHtml(routing.packTitle)}**: ${buildZturnsgoUrl({ pack: routing.packSlug, utm_content: plan.area })}`,
     "- **Contact**: tony@zturnsgo.com"
   ];
   if (currentState.proofs.length) {
     lines.push("", "## Recent Ability Proofs");
     currentState.proofs.slice(-3).reverse().forEach((proof) => {
-      lines.push(`- [${proof.area}] ${proof.action} (${proof.context})`);
+      lines.push(`- [${escapeMarkdownHtml(proof.area)}] ${escapeMarkdownHtml(proof.action)} (${escapeMarkdownHtml(proof.context)})`);
     });
   }
   return lines.join("\n") + "\n";
@@ -2310,7 +2360,10 @@ function buildStudyPlanSvg(currentState = state) {
   const offer = TOP_OFFERS.find((o) => o.id === routing.recommendedOfferId) || TOP_OFFERS[0];
   const completedCount = products.filter((p) => currentState.completed[p.id]).length;
   const times = ["0–5 min", "5–11 min", "11–15 min"];
-  const clip = (text, max) => (text.length > max ? text.slice(0, max - 1) + "…" : text);
+  const clip = (text, max) => {
+    const chars = Array.from(sanitizeSurrogates(text));
+    return chars.length > max ? chars.slice(0, max - 1).join("") + "…" : chars.join("");
+  };
 
   const stepsSvg = plan.tasks.map((task, idx) => {
     const y = 212 + idx * 54;
@@ -2488,34 +2541,30 @@ function renderProof() {
     planPreview
   );
 
-  const ledgerHost = el("div", { id: "proof-list-host" });
-  const renderProofLedger = () => {
-    replaceContent(
-      ledgerHost,
-      createPaginatedList({
-        idPrefix: "proof",
-        items: state.proofs.slice().reverse(),
-        filterState: uiFilters.proof,
-        onStateChange: renderProofLedger,
-        filterFn: (proof, q) =>
-          proof.action.toLowerCase().includes(q) ||
-          proof.context.toLowerCase().includes(q) ||
-          proof.area.toLowerCase().includes(q),
-        renderRow: (proof) => el(
-          "div",
-          { className: "list-item" },
-          el("strong", {}, proof.action),
-          el("p", { className: "muted" }, `${proof.area} · ${proof.context} · ${new Date(proof.created).toLocaleDateString()}`)
-        ),
-        emptyText: "No proof yet. A completed lesson is not automatically an ability change.",
-        emptySearchText: "No proofs match that search.",
-        searchLabel: "Search ability proofs",
-        searchPlaceholder: "Filter proofs by skill, action, or context…",
-        capLabel: "proofs"
-      })
-    );
-  };
-  renderProofLedger();
+  const ledgerHost = el(
+    "div",
+    { id: "proof-list-host" },
+    createPaginatedList({
+      idPrefix: "proof",
+      items: state.proofs.slice().reverse(),
+      filterState: uiFilters.proof,
+      filterFn: (proof, q) =>
+        proof.action.toLowerCase().includes(q) ||
+        proof.context.toLowerCase().includes(q) ||
+        proof.area.toLowerCase().includes(q),
+      renderRow: (proof) => el(
+        "div",
+        { className: "list-item" },
+        el("strong", {}, proof.action),
+        el("p", { className: "muted" }, `${proof.area} · ${proof.context} · ${new Date(proof.created).toLocaleDateString()}`)
+      ),
+      emptyText: "No proof yet. A completed lesson is not automatically an ability change.",
+      emptySearchText: "No proofs match that search.",
+      searchLabel: "Search ability proofs",
+      searchPlaceholder: "Filter proofs by skill, action, or context…",
+      capLabel: "proofs"
+    })
+  );
 
   const metricsStrip = el(
     "div",

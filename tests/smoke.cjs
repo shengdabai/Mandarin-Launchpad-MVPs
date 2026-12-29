@@ -108,7 +108,16 @@ let browser;
   await page.locator("#fix-reason").fill("很多 is redundant here.");
   await page.locator("#fix-form").evaluate((form) => form.requestSubmit());
   await page.getByText("2 corrections kept").waitFor();
-  step("fixbook+draft-recovery");
+  // Verify paginated search input retains multi-keystroke value & focus (does not destroy itself)
+  await page.locator("#fix-search").click();
+  await page.keyboard.type("ab");
+  assert((await page.locator("#fix-search").inputValue()) === "ab", "Search input lost characters during typing");
+  const searchActiveId = await page.evaluate(() => document.activeElement?.id || "");
+  assert(searchActiveId === "fix-search", `Expected focus to stay on fix-search, got ${searchActiveId}`);
+  await page.locator("#fix-list-host .empty-state button").click();
+  assert((await page.locator("#fix-search").inputValue()) === "", "Clear search did not reset input");
+  assert((await page.evaluate(() => document.activeElement?.id || "")) === "fix-search", "Clear search did not return focus to fix-search");
+  step("fixbook+draft-recovery+search-focus");
 
   await page.goto(`${base}#sentence`);
   assert(await page.locator("#undo-sentence").isDisabled(), "Undo must start disabled when no chunks selected");
